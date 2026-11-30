@@ -6,8 +6,8 @@ from dataclasses import dataclass
 import hashlib
 import inspect
 
-from .definitions import _identifier as identifier
-from .errors import DefinitionError, PipelineError, StepError
+from .definitions import Script, _identifier as identifier
+from .errors import DefinitionError, PipelineError, StepError, StepFailedError, ResolutionError
 from .expressions import Input, Ref, _Array, _Object, MAX_STEPS, canonical, copy_json, expression, freeze, references, resolve, thaw
 from .operations import NativeResolver, Operation, Resolver, schema_json as _schema_json, validate_json_value
 
@@ -186,36 +186,83 @@ class BoundPipeline:
     def finish(self, inputs, results):
         return Result(copy_json(results), resolve(self.definition._outputs, inputs, results))
 
-    def _invoke(self, step, inputs, results):
-        return self.resolver.invoke(step.operation, resolve(step._arguments, inputs, results))
+    def compile(self, inputs, *, asynchronous=False):
+        """Create a fresh Script; its public runners own pacing and recovery."""
+        return compile_script(self, inputs, asynchronous=asynchronous)
 
     def run(self, inputs: dict) -> Result:
         inputs = self.prepare(inputs)
-        if any(self.resolver.describe(step.operation).is_async for step in self.definition.steps):
-            raise DefinitionError("Pipeline contains async operations; use arun()")
-        results = {}
-        for step in self.definition.steps:
-            try:
-                result = self._invoke(step, inputs, results)
-                if inspect.isawaitable(result):
-                    if inspect.iscoroutine(result):
-                        result.close()
-                    raise DefinitionError("Capability returned an awaitable; use arun()")
-                results[step.id] = copy_json(self.resolver.serialize_result(step.operation, result))
-            except Exception as error:
-                raise StepError(step, str(error)) from error
-        return self.finish(inputs, results)
+        try:
+            progress = self.compile(inputs).run()
+        except (StepFailedError, ResolutionError) as error:
+            _raise_pipeline_error(self, error)
+        return self.finish(inputs, progress.results)
 
     async def arun(self, inputs: dict) -> Result:
         inputs = self.prepare(inputs)
-        results = {}
-        for step in self.definition.steps:
-            try:
-                result = self._invoke(step, inputs, results)
-                if inspect.isawaitable(result):
-                    result = await result
-                results[step.id] = copy_json(self.resolver.serialize_result(step.operation, result))
-            except Exception as error:
-                raise StepError(step, str(error)) from error
-        return self.finish(inputs, results)
+        try:
+            progress = await self.compile(inputs, asynchronous=True).arun()
+        except (StepFailedError, ResolutionError) as error:
+            _raise_pipeline_error(self, error)
+        return self.finish(inputs, progress.results)
 
+
+def _mapping(value, inputs):
+    if isinstance(value, Input):
+        return resolve(value, inputs, {})
+    if isinstance(value, Ref):
+        return value
+    if isinstance(value, _Object):
+        return {key: _mapping(item, inputs) for key, item in value.items}
+    if isinstance(value, _Array):
+        return [_mapping(item, inputs) for item in value.items]
+    return value
+
+
+def _wrapper(bound, step, asynchronous):
+    def invoke(arguments):
+        try:
+            result = bound.resolver.invoke(step.operation, arguments)
+            if inspect.isawaitable(result):
+                if inspect.iscoroutine(result):
+                    result.close()
+                raise DefinitionError("Operation returned an awaitable; use asynchronous execution")
+            return copy_json(bound.resolver.serialize_result(step.operation, result))
+        except Exception as error:
+            raise StepError(step, str(error)) from error
+
+    async def ainvoke(arguments):
+        try:
+            result = bound.resolver.invoke(step.operation, arguments)
+            if inspect.isawaitable(result):
+                result = await result
+            return copy_json(bound.resolver.serialize_result(step.operation, result))
+        except Exception as error:
+            raise StepError(step, str(error)) from error
+    return ainvoke if asynchronous else invoke
+
+
+def compile_script(bound: BoundPipeline, inputs: dict, *, asynchronous=False) -> Script:
+    if type(asynchronous) is not bool:
+        raise DefinitionError("asynchronous must be a boolean")
+    inputs = bound.prepare(inputs)
+    if not asynchronous and any(bound.resolver.describe(step.operation).is_async for step in bound.definition.steps):
+        raise DefinitionError("Async operations require asynchronous execution")
+    version = hashlib.sha256(canonical({"pipeline": bound.fingerprint, "inputs": inputs,
+                                       "asynchronous": asynchronous})).hexdigest()
+    script = Script(bound.definition.name, version=version)
+    for step in bound.definition.steps:
+        script.add_function(_wrapper(bound, step, asynchronous),
+                            _mapping(step._arguments, inputs), step_id=step.id)
+    return script
+
+
+def _raise_pipeline_error(bound, error):
+    if isinstance(error, StepFailedError) and isinstance(error.__cause__, StepError):
+        step_error = error.__cause__
+        raise step_error from step_error.__cause__
+    if isinstance(error, ResolutionError):
+        for step in bound.definition.steps:
+            if step.id == getattr(error, "step_id", None):
+                raise StepError(step, str(error)) from error
+    raise error
