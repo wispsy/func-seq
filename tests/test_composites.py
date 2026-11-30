@@ -1,6 +1,6 @@
 import asyncio
 import unittest
-from function_sequence import DefinitionError, Input, NativeResolver, Pipeline, Ref, Step, StepError, execution_scope
+from function_sequence import Input, NativeResolver, Pipeline, Ref, Step, StepError, execution_scope
 
 TEXT = {'type':'object','properties':{'text':{'type':'string'}},'required':['text'],'additionalProperties':False}
 

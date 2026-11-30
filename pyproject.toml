@@ -31,3 +31,6 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 source-include = ["specification/**", "conformance/**", "terminal_tests/*.py", "docs/*.md", "examples/*.py", "examples/*.json", "examples/*.toml", "tests/*.py", "scripts/*.py"]
+
+[dependency-groups]
+spec = ["jsonschema>=4.23,<5"]

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wispsy:function-sequence:execution:1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "running",
+        "paused",
+        "completed",
+        "failed",
+        "interrupted"
+      ]
+    },
+    "cursor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "active_step": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+        }
+      ]
+    },
+    "results": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+      }
+    },
+    "error_type": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "fingerprint",
+    "run_id",
+    "status",
+    "cursor",
+    "active_step",
+    "results",
+    "error_type"
+  ],
+  "additionalProperties": false
+}

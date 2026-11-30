@@ -1,185 +1,83 @@
-# function-sequence
+# Function Sequence
 
-Run ordered Python functions, pass JSON results forward, pause at function
-boundaries, and resume from saved progress. Python 3.11+; no runtime dependencies.
+Define, bind and execute computational compositions independently of capability discovery. Native sequences, explicit pipelines and passive JSON/TOML workflows share one sequential lifecycle with cooperative pause, asynchronous execution and durable recovery.
 
-Install with `pip install function-sequence`. The import package is `function_sequence`, and the
-console command is `function-sequence`.
+Python 3.11+; no base runtime dependencies. The distribution and command are `function-sequence`; Python imports use `function_sequence`.
 
-## Start with a script
+```sh
+python -m pip install function-sequence==0.2.0
+python -m pip install "function-sequence[cli]==0.2.0"
+```
 
-From the source checkout, run `uv sync`. Save this as `greeting.py`:
+## Compose ordinary functions
+
+```python
+from function_sequence import Input, NativeResolver, Pipeline, Ref, Step
+
+def normalize(text: str) -> str:
+    return " ".join(text.lower().split())
+
+resolver = NativeResolver({"text.normalize": normalize}, version="text-v1")
+definition = Pipeline("text.process", version="1", steps=(
+    Step("clean", "text.normalize", {"text": Input("text")}),
+), outputs={"text": Ref("clean")})
+bound = definition.bind(resolver, resolver_version="text-v1")
+assert bound.run({"text": " Hello WORLD "}).outputs == {"text": "hello world"}
+```
+
+Definitions snapshot nested mappings. Inputs and earlier results use explicit paths; scalar values are not automatically wrapped or coerced. Binding checks selected operations and known argument shapes. Run preflight checks known inputs before effects; producer-dependent values are checked before their consumer starts. Each ordinary bound invocation has fresh progress and copied results.
+
+`NativeResolver` supports ordinary functions and explicit `Operation` contracts. It checks call signatures and its supported scalar/container annotation schemas. Supply explicit contracts where interoperability requires them. Hidden Moves supplies an optional selected-catalog resolver and typed model conversion; Function Sequence never discovers or imports providers itself.
+
+A bound composition can become a native operation through `bound.as_operation(input_schema=..., output_schema=...)`, then participate in another composition. All nesting uses finite shared execution limits. Applications can tighten local limits without expanding enclosing limits.
+
+## Pause and recover
 
 ```python
 from function_sequence import Script
 
 def collect():
-    return {"message": "Hello from function_sequence!"}
+    return {"text": "hello"}
 
-def display(message):
-    print(message)
-    return {"displayed": True}
+def display(text):
+    return {"displayed": text}
 
 script = Script("greeting", version="1")
 collected = script.add_function(collect)
-script.add_function(display, collected["message"])
-
-if __name__ == "__main__":
-    first = script.run(checkpoint="greeting.progress.json", pace="function")
-    assert first.status == "paused"
-    result = script.run(checkpoint="greeting.progress.json")
-    assert result.results["display"] == {"displayed": True}
+script.add_function(display, collected["text"])
+first = script.run(checkpoint="greeting.progress.json", pace="function")
+assert first.status == "paused"
+complete = script.run(checkpoint="greeting.progress.json")
+assert complete.results["display"] == {"displayed": "hello"}
 ```
 
-`add_function` queues a call and returns a `Ref` to its eventual result. It does
-not execute the function. References select string dictionary keys or nonnegative
-list indexes and must point to earlier function steps. Arguments can contain
-references inside lists and dictionaries. `step_id="..."` overrides the default
-function name; IDs must be unique. Wrap functions that need a keyword named
-`step_id` to avoid the registration option of the same name.
+`Script` retains explicitly selected progress; `arun()` awaits owned mixed steps sequentially. `bound.compile(inputs, asynchronous=True)` returns the same Script lifecycle for a pipeline. Controls, observers, pacing, checkpoint ownership and explicit recovery belong to that common engine. Applications own their event loops, resources, concurrency and authorization.
 
-Functions return strict JSON values: `None`, booleans, integers, finite floats,
-Unicode strings, lists and dictionaries with string keys. Tuples, classes,
-bytes, open files and native handles are rejected. Arguments and outputs are
-copied so one step cannot mutate saved prior results. Missing result paths fail
-before the dependent function runs.
+Completed work is not replayed by ordinary resume. A crash, exception, cancellation or result-write failure can leave an uncertain external effect; inspect it before explicitly choosing retry or restart. No automatic retry, rollback or exactly-once guarantee is provided. Nested composites initially have one parent recovery boundary, so parent retry can repeat inner effects.
 
-The [workflow guide](docs/workflows.md) covers immutable pipelines, passive JSON/TOML documents, explicit resolvers and optional command/terminal hosts. Hidden Moves supplies an optional selected-capability integration; the composition core remains independent.
+## Passive documents and hosts
 
-## Pause and continue
+The [workflow guide](docs/workflows.md) covers schema-2 JSON/TOML documents, explicit resolvers, native command hosts and the optional Carets frontend. Valuable schema-1 documents are decoded explicitly as data. Parsing and inspection do not discover or invoke implementations.
 
-| `pace` | Behavior |
-| --- | --- |
-| `auto` | Continue until completion, failure or an external pause request. |
-| `function` | Complete at most one function, then return paused if work remains. |
-| `pause` | Continue until `pause()` is called or a queued pause marker completes. |
-
-`script.add_pause(step_id="review")` queues a visible marker. Its output is
-`None`, and it cannot be used as a result reference. `from function_sequence import pause`
-provides `pause()` inside a function. It requests a pause after the function
-returns, so subsequent lines still run. It does nothing outside a running script
-or with another pace. Completion takes precedence if no work remains.
-
-Pass `control=Control()` to either runner. An input adapter or another thread
-may call `control.request_pause()`. The current function can finish, but another
-function will not start. Call `control.reset()` before continuing with that same
-control. Split long actions into smaller functions to improve stop latency.
-There is no forced thread termination, line debugger or global keyboard listener.
-
-Importing the library starts no threads, opens no desktop sessions, installs no
-signal handlers and creates no files. `console_log=True` prints structural events;
-a synchronous `observer(event)` receives `kind`, `script`, `step_id` and `next_step`.
-Events contain no arguments or results. User functions are responsible for their
-own prints and logs. Observer exceptions propagate; committed steps stay completed.
-
-## Progress and recovery
-
-An explicit `checkpoint=` enables durable progress in an existing parent directory.
-Without it, progress lives only in that `Script` instance. Repeated calls continue;
-a completed run returns saved results without repeating calls. Choose storage on
-the first invocation and keep using it. To switch storage, build a fresh definition
-or explicitly restart. Definitions cannot be changed after execution begins.
-
-`RunResult` exposes `status`, `next_step` (the next queue index), `completed`
-(step IDs), `results` (a copied dictionary keyed by step ID) and `run_id`.
-Successful runner calls return paused or completed.
-
-Progress is bounded, versioned JSON written atomically under an exclusive lock.
-It contains no serialized callables and is never unpickled. A manifest fingerprint
-detects changes to script name/version, step order, callable names and registered
-arguments. **Bump `Script(..., version="2")` when function behavior, captured values,
-defaults or relevant environment configuration changes.** The fingerprint does
-not hash function source or prove an unchanged environment.
-
-An in-flight marker is saved before a function begins. A crash, exception, invalid
-return, cancellation or failed result write can leave the action uncertain.
-Ordinary resume raises `RecoveryRequiredError`. Inspect external effects, then
-choose `retry=True` to repeat that action or `restart=True` to discard progress
-and repeat the whole script. These options are mutually exclusive.
-`StepFailedError` exposes `step_id` and a chained cause. Interrupts/cancellation
-propagate after recording the interrupted step. Corrupt or incompatible progress
-always fails explicitly.
-
-Retry and restart do not roll back effects or guarantee exactly-once execution.
-Use application-level idempotency keys or external receipts when repetition matters.
-`script.delete_progress()` removes its bound file and resets its memory;
-`CheckpointStore(path).delete()` removes a selected file without executing code.
-Deletion does not undo actions.
-
-Hard termination may leave `<checkpoint>.lock`. Confirm the original process has
-stopped before manually removing it. The runner does not infer safety from an old
-PID or lock. See the [storage contract](docs/storage.md) for schema and limits.
-
-## Asynchronous functions
-
-```python
-import asyncio
-from function_sequence import Script
-
-async def collect():
-    return {"value": 3}
-
-def double(value):
-    return value * 2
-
-async def main():
-    script = Script("async-example")
-    collected = script.add_function(collect)
-    script.add_function(double, collected["value"])
-    result = await script.arun()
-    assert result.results["double"] == 6
-
-asyncio.run(main())
+```sh
+function-sequence workflow inspect examples/text.json
+function-sequence workflow run examples/text.json --inputs inputs.json --resolver examples.text_operations:resolver --select text.normalize --select text.report --resolver-version text-v1
 ```
 
-`arun()` awaits mixed steps sequentially. Synchronous functions and checkpoint
-writes run on the calling thread; blocking work blocks the event loop. Steps
-must own and await their work rather than leave detached tasks after completion.
-Cancellation preserves uncertainty and propagates `asyncio.CancelledError`.
-Use `await script.arun()` inside an existing event loop; `run()` rejects async
-functions instead of creating another loop.
+Install `[cli]` for workflow presentation and `[terminal]` on Python 3.14+ for Carets. The base native Script commands remain available without either profile. Imports do not start threads, install signal handlers, open terminals or create progress files.
 
-## Command line
+## Contracts and verification
 
-Run the bundled example from the checkout:
+[Versioned semantics](specification/semantics.md) and local JSON Schemas describe operation contracts, expressions, workflows, native sequence exports and execution records. Resource limits, selection authority and completed-prefix/recovery rules also require semantic checks. Python fingerprint encoding is explicit; cross-runtime fingerprint and execution conformance remain a later track.
 
-```console
-uv run function-sequence run examples.greeting:script --checkpoint greeting.progress.json --interactive
-uv run function-sequence status greeting.progress.json
-uv run function-sequence run examples.greeting:script --checkpoint greeting.progress.json
-uv run function-sequence delete greeting.progress.json
-```
-
-`run` imports an explicitly selected **trusted** `module:attribute`. The current
-directory is searched first, and the attribute must be a `Script`. Imports and
-calls execute ordinary Python code; this command is not a sandbox. Use
-`greeting:script` for your saved example. `status` and `delete` manage only data
-and never import that script. CLI summaries omit stored outputs.
-
-`--interactive` uses function pacing: Return continues; any text, EOF or Ctrl-C
-at the prompt leaves progress paused. Without it, the command never reads stdin.
-During execution Ctrl-C requests a cooperative pause and waits for the function
-to return. The prior signal handler is restored afterward. A function that blocks
-indefinitely cannot be forced to finish by cooperative STOP.
-
-Use `--async` for async sequences, `--pace function` or `--pace pause` for a single
-paced invocation, and `--console-log` for structural events. `--restart` and
-`--retry` authorize repetition. Completion/cooperative pause returns exit code 0;
-errors return 2; KeyboardInterrupt at the prompt returns 130.
-`python -m function_sequence` provides the same commands. The library intercepts no signals.
-
-## Development
-
-```console
-uv run python -m unittest discover -s tests -v
+```sh
+uv run --python 3.11 --locked python -m unittest discover -s tests -v
+uv run --python 3.14 --locked --extra terminal python -m unittest discover -s terminal_tests -v
+uv run --python 3.11 --locked --group spec python scripts/check_specification.py
 uv build --out-dir dist
-uv run python scripts/check_distribution.py dist
+uv run --python 3.11 --locked python scripts/check_distribution.py dist
 ```
 
-CI checks Python 3.11 on Linux/Windows and 3.14 on Linux, macOS and Windows, distribution contents and an
-isolated installed CLI. Tests use synthetic functions and temporary files. There
-are no real desktop actions. See the [release process](docs/releasing.md) for
-version tags and PyPI publication. License selection, desktop listeners and
-recording formats retain separate decisions in the
-[roadmap](https://github.com/wispsy/function-sequence/issues/1) and
-[Project](https://github.com/orgs/wispsy/projects/12).
+CI verifies base Linux/macOS/Windows behavior, optional workflow/terminal hosts, local schema conformance and isolated installed artifacts. The base wheel has no mandatory runtime dependencies. Schema qualification uses a development-only validator. See [native sequence details](docs/sequences.md), [storage](docs/storage.md), [releasing](docs/releasing.md) and [source provenance](docs/provenance.md).
+
+Version 0.2.0 consolidates the useful sequence, pipeline and workflow implementations. No `func_seq`, `moveset` or `scriptty` compatibility import/distribution is provided. Hypnosis adopts the new foundation and Hidden Moves integration; other consumer adoption and native JavaScript execution remain separate work.

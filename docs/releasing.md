@@ -1,8 +1,7 @@
 # Releases
 
 The distribution is `function-sequence`, the Python import is `function_sequence`, the builder is
-`Script`, and the console entry point is `function-sequence`. Version 0.1.0 is the first
-release; the earlier development name has no published compatibility package.
+`Script`, and the console entry point is `function-sequence`. Version 0.2.0 is the first canonical consolidated release. No legacy compatibility distribution is published.
 
 ## Candidate verification
 
@@ -12,16 +11,16 @@ Use Python 3.14 and the committed lockfile:
 uv sync --locked
 uv run --locked python -m unittest discover -s tests -v
 uv build --no-sources
-uv run --locked python scripts/check_distribution.py dist --tag v0.1.0
+uv run --locked python scripts/check_distribution.py dist --tag v0.2.0
 uvx --from twine twine check --strict dist/*
 ```
 
 The distribution check validates the source/wheel allowlists, metadata identity,
-empty runtime dependency list, RECORD hashes, source parity and release tag.
+empty mandatory runtime dependency list, RECORD hashes, source parity and release tag.
 It installs the wheel into a new environment, runs the API/CLI outside the source
 checkout, proves resume does not repeat completed calls, then runs all tests
 from the source archive against the installed package. The wheel is built from
-the source archive. CI also checks Python 3.14 on Linux, macOS and Windows.
+the source archive. CI checks the 3.11 floor and current 3.14 platforms, optional workflow/terminal profiles and local schema conformance.
 
 ## Publication
 
