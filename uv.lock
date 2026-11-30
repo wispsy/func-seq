@@ -1,6 +1,19 @@
 version = 1
 revision = 5
 requires-python = ">=3.11"
+resolution-markers = [
+    "python_full_version >= '3.14'",
+    "python_full_version < '3.14'",
+]
+
+[[package]]
+name = "carets"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0d/45/8c89f5651bae8e9d870852c731ed22a7069b95deacf6f1186d473af25d37/carets-0.2.0.tar.gz", hash = "sha256:6b5c865fb61414308193688c27e4a582a05c453a55c51c804c7ec3b02ab09afb", size = 88242, upload-time = "2026-11-22T20:18:42.047Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/e1/584134c80fcf5065a0512707f298206aa3119054838c6cbe4292c45070dd/carets-0.2.0-py3-none-any.whl", hash = "sha256:6c09208e572d3edd902135479e3945e1f7881a26f82dc8b18afa8783e225900b", size = 52700, upload-time = "2026-11-22T20:18:40.709Z" },
+]
 
 [[package]]
 name = "expose-interface"
@@ -20,7 +33,15 @@ source = { editable = "." }
 cli = [
     { name = "expose-interface" },
 ]
+terminal = [
+    { name = "carets", marker = "python_full_version >= '3.14'" },
+    { name = "expose-interface" },
+]
 
 [package.metadata]
-requires-dist = [{ name = "expose-interface", marker = "extra == 'cli'", specifier = ">=0.1.0,<0.2.0" }]
-provides-extras = ["cli"]
+requires-dist = [
+    { name = "carets", marker = "python_full_version >= '3.14' and extra == 'terminal'", specifier = ">=0.2.0,<0.3.0" },
+    { name = "expose-interface", marker = "extra == 'cli'", specifier = ">=0.1.0,<0.2.0" },
+    { name = "expose-interface", marker = "extra == 'terminal'", specifier = ">=0.1.0,<0.2.0" },
+]
+provides-extras = ["cli", "terminal"]
