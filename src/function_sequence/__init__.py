@@ -3,7 +3,7 @@
 from .definitions import Ref, Script
 from .control import Control, pause
 from .errors import (
-    BusyError, CheckpointError, DefinitionError, DefinitionMismatchError,
+    BusyError, CheckpointError, DefinitionError, DefinitionMismatchError, ExecutionLimitError,
     InvalidValueError, RecoveryRequiredError,
     ResolutionError, ScriptError, StepFailedError, PipelineError, StepError,
 )
@@ -17,7 +17,7 @@ from .workflow import DocumentError, Workflow, load, loads
 
 __all__ = [
     "BusyError", "CheckpointError", "CheckpointStore", "Control", "DefinitionError",
-    "DefinitionMismatchError", "Event", "InvalidValueError",
+    "ExecutionLimitError", "DefinitionMismatchError", "Event", "InvalidValueError",
     "RecoveryRequiredError", "Ref", "ResolutionError", "RunResult", "Script",
     "DocumentError", "Workflow", "load", "loads",
     "compile_script", "execution_scope", "Input", "Step", "Pipeline", "BoundPipeline", "Result", "PipelineError", "StepError",
