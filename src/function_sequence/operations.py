@@ -10,7 +10,7 @@ from typing import Any, Literal, Protocol, Union, get_args, get_origin, get_type
 
 from ._validation import check_schema, validate_value
 from ._budget import consume_operation, execution_scope
-from .definitions import _identifier
+from .definitions import _identifier, _is_async_callable
 from .errors import DefinitionError
 from .expressions import canonical, copy_json
 
@@ -94,7 +94,9 @@ class Operation:
 
     def __init__(self, name, function, *, version="1", input_schema=None,
                  output_schema=None, is_async=None, serializer=None):
-        _identifier(name)
+        if type(name) is not str or not name or len(name) > 512:
+            raise DefinitionError("Operation names require 1–512 characters")
+        copy_json(name)
         _identifier(version)
         if not callable(function):
             raise DefinitionError("An operation requires an explicit callable")
@@ -105,7 +107,7 @@ class Operation:
         check_schema(output_schema)
         if input_schema.get("type") != "object":
             raise DefinitionError("Operation inputs require an object contract")
-        asynchronous = inspect.iscoroutinefunction(function) if is_async is None else is_async
+        asynchronous = _is_async_callable(function) if is_async is None else is_async
         if type(asynchronous) is not bool or (serializer is not None and not callable(serializer)):
             raise DefinitionError("Use a boolean async flag and a callable result serializer")
         for key, value in (("name", name), ("version", version), ("input_schema", _immutable(input_schema)),
