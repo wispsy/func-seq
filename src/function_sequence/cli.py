@@ -37,6 +37,7 @@ def _parser():
     status.add_argument("checkpoint")
     delete = commands.add_parser("delete", help="explicitly remove only the selected progress file")
     delete.add_argument("checkpoint")
+    commands.add_parser("workflow", help="inspect/run passive workflows with the optional cli profile", add_help=False)
     return parser
 
 
@@ -112,8 +113,19 @@ def _run(args):
 
 
 def main(argv=None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "workflow":
+        try:
+            from .workflow_cli import main as workflow_main
+        except ModuleNotFoundError as error:
+            if error.name == "expose_interface":
+                print("Install function-sequence[cli] for workflow commands.", file=sys.stderr)
+                return 2
+            raise
+        result = workflow_main(arguments[1:])
+        return 0 if result is None else result
     parser = _parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
     try:
         if args.command == "status":
             print(json.dumps(_summary(CheckpointStore(args.checkpoint).read())))

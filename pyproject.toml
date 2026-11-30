@@ -11,6 +11,9 @@ authors = [
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+cli = ["expose-interface>=0.1.0,<0.2.0"]
+
 [project.urls]
 Repository = "https://github.com/wispsy/function-sequence"
 Issues = "https://github.com/wispsy/function-sequence/issues"
