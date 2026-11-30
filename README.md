@@ -1,7 +1,7 @@
 # func-seq
 
 Run ordered Python functions, pass JSON results forward, pause at function
-boundaries, and resume from saved progress. Python 3.14+; no runtime dependencies.
+boundaries, and resume from saved progress. Python 3.11+; no runtime dependencies.
 
 Install with `pip install func-seq`. The import package is `func_seq`, and the
 console command is `func-seq`.
@@ -174,7 +174,7 @@ uv build --out-dir dist
 uv run python scripts/check_distribution.py dist
 ```
 
-CI checks Python 3.14 on Linux, macOS and Windows, distribution contents and an
+CI checks Python 3.11 on Linux/Windows and 3.14 on Linux, macOS and Windows, distribution contents and an
 isolated installed CLI. Tests use synthetic functions and temporary files. There
 are no real desktop actions. See the [release process](docs/releasing.md) for
 version tags and PyPI publication. License selection, desktop listeners and

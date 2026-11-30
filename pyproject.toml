@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "ellainng", email = "299958882+ellainng@users.noreply.github.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]

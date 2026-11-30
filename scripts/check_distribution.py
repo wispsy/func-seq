@@ -54,7 +54,7 @@ def check(directory, tag=None):
         metadata_path = metadata_paths[0]
         info = metadata_path.rsplit("/", 1)[0]
         metadata = BytesParser().parsebytes(archive.read(metadata_path))
-        require(metadata["Name"] == "func-seq" and metadata["Requires-Python"] == ">=3.14", "Unexpected metadata")
+        require(metadata["Name"] == "func-seq" and metadata["Requires-Python"] == ">=3.11", "Unexpected metadata")
         require(info == f"func_seq-{metadata['Version']}.dist-info", "Wheel identity mismatch")
         if tag is not None:
             require(tag == f"v{metadata['Version']}", "Release tag must match the distribution version")
