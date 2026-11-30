@@ -22,7 +22,7 @@ PACKAGE_FILES = {
     "errors.py", "py.typed", "runtime.py", "storage.py", "values.py",
 }
 SUPPORT_FILES = {
-    "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
+    "LICENSE.md", "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
     "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py",
     "docs/releasing.md",
     "scripts/check_distribution.py",
@@ -54,16 +54,16 @@ def check(directory, tag=None):
         metadata_path = metadata_paths[0]
         info = metadata_path.rsplit("/", 1)[0]
         metadata = BytesParser().parsebytes(archive.read(metadata_path))
-        require(metadata["Name"] == "func-seq" and metadata["Requires-Python"] == ">=3.11", "Unexpected metadata")
-        require(info == f"func_seq-{metadata['Version']}.dist-info", "Wheel identity mismatch")
+        require(metadata["Name"] == "function-sequence" and metadata["Requires-Python"] == ">=3.11", "Unexpected metadata")
+        require(info == f"function_sequence-{metadata['Version']}.dist-info", "Wheel identity mismatch")
         if tag is not None:
             require(tag == f"v{metadata['Version']}", "Release tag must match the distribution version")
         require(not metadata.get_all("Requires-Dist"), "Runtime dependencies must remain empty")
-        allowed = {f"func_seq/{name}" for name in PACKAGE_FILES} | {
-            f"{info}/{name}" for name in ("METADATA", "WHEEL", "RECORD", "entry_points.txt")}
+        allowed = {f"function_sequence/{name}" for name in PACKAGE_FILES} | {
+            f"{info}/{name}" for name in ("METADATA", "WHEEL", "RECORD", "entry_points.txt", "licenses/LICENSE.md")}
         require(set(names) == allowed, "Wheel file allowlist mismatch")
-        require("func-seq = func_seq.cli:main" in archive.read(f"{info}/entry_points.txt").decode(), "Console entry missing")
-        package = {name: archive.read(f"func_seq/{name}") for name in PACKAGE_FILES}
+        require("function-sequence = function_sequence.cli:main" in archive.read(f"{info}/entry_points.txt").decode(), "Console entry missing")
+        package = {name: archive.read(f"function_sequence/{name}") for name in PACKAGE_FILES}
         records = list(csv.reader(StringIO(archive.read(f"{info}/RECORD").decode())))
         require({row[0] for row in records} == allowed and len(records) == len(allowed), "Invalid RECORD paths")
         for path, digest, size in records:
@@ -78,36 +78,36 @@ def check(directory, tag=None):
         require(all(member.isfile() or member.isdir() for member in members), "Unexpected sdist member type")
         paths = [member.name for member in members if member.isfile()]
         require(len(paths) == len(set(paths)), "Duplicate sdist paths")
-        prefix = f"func_seq-{metadata['Version']}/"
+        prefix = f"function_sequence-{metadata['Version']}/"
         require(all(path.startswith(prefix) for path in paths), "Unexpected sdist root")
         contents = {path.removeprefix(prefix): archive.extractfile(path).read() for path in paths}
-        require(set(contents) == SUPPORT_FILES | {f"src/func_seq/{name}" for name in PACKAGE_FILES}, "Sdist file allowlist mismatch")
+        require(set(contents) == SUPPORT_FILES | {f"src/function_sequence/{name}" for name in PACKAGE_FILES}, "Sdist file allowlist mismatch")
         for name, payload in package.items():
-            require(contents[f"src/func_seq/{name}"] == payload, "Wheel/source implementation mismatch")
+            require(contents[f"src/function_sequence/{name}"] == payload, "Wheel/source implementation mismatch")
         source_metadata = BytesParser().parsebytes(contents["PKG-INFO"])
         require(source_metadata["Version"] == metadata["Version"] and not source_metadata.get_all("Requires-Dist"), "Sdist metadata mismatch")
         project = tomllib.loads(contents["pyproject.toml"].decode())["project"]
-        require(project["name"] == "func-seq" and project["version"] == metadata["Version"], "Source project identity mismatch")
+        require(project["name"] == "function-sequence" and project["version"] == metadata["Version"], "Source project identity mismatch")
     environment = os.environ.copy()
     for key in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"):
         environment.pop(key, None)
     environment["PYTHONNOUSERSITE"] = "1"
-    with tempfile.TemporaryDirectory(prefix="func-seq-distribution-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="function-sequence-distribution-") as temporary:
         root = Path(temporary)
         installation = root / "environment"
         venv.EnvBuilder(with_pip=True).create(installation)
         binary = installation / ("Scripts" if os.name == "nt" else "bin")
         python = binary / ("python.exe" if os.name == "nt" else "python")
-        console = binary / ("func-seq.exe" if os.name == "nt" else "func-seq")
+        console = binary / ("function-sequence.exe" if os.name == "nt" else "function-sequence")
         working = root / "working"
         working.mkdir()
         run([python, "-m", "pip", "install", "--no-deps", "--no-index", wheel], cwd=working, environment=environment)
-        smoke = 'from importlib.metadata import requires; from func_seq import Script; assert not requires("func-seq"); assert Script("smoke").run().status == "completed"'
+        smoke = 'import importlib.util; assert importlib.util.find_spec("func_seq") is None; from importlib.metadata import requires; from function_sequence import Script; assert not requires("function-sequence"); assert Script("smoke").run().status == "completed"'
         run([python, "-I", "-c", smoke], cwd=working, environment=environment)
         run([console, "--help"], cwd=working, environment=environment)
-        run([python, "-I", "-m", "func_seq", "--help"], cwd=working, environment=environment)
+        run([python, "-I", "-m", "function_sequence", "--help"], cwd=working, environment=environment)
         (working / "fixture.py").write_text('''from pathlib import Path
-from func_seq import Script
+from function_sequence import Script
 def first():
     with Path("calls.txt").open("a") as stream: stream.write("first\\n")
     return {"value": "private-result"}
