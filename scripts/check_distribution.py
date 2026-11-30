@@ -19,14 +19,14 @@ import zipfile
 
 PACKAGE_FILES = {
     "__init__.py", "__main__.py", "cli.py", "control.py", "definitions.py",
-    "errors.py", "expressions.py", "operations.py", "_validation.py", "py.typed", "runtime.py", "storage.py", "values.py",
+    "errors.py", "expressions.py", "operations.py", "pipeline.py", "_validation.py", "py.typed", "runtime.py", "storage.py", "values.py",
 }
 SUPPORT_FILES = {
     "LICENSE.md", "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
     "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py",
     "docs/releasing.md",
     "scripts/check_distribution.py",
-    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "expressions", "operations", "runtime", "storage")},
+    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "expressions", "operations", "pipeline", "runtime", "storage")},
 }
 
 
