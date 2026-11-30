@@ -8,10 +8,11 @@ from typing import Any, Callable
 from uuid import uuid4
 
 from .control import Control, _current
+from ._budget import execution_scope
 from .definitions import Script, resolve
 from .errors import (
     BusyError, CheckpointError, DefinitionError, DefinitionMismatchError,
-    RecoveryRequiredError, StepFailedError,
+    RecoveryRequiredError, StepFailedError, ResolutionError,
 )
 from .storage import CheckpointStore
 from .values import copy_json, encode_json
@@ -109,8 +110,12 @@ def _drive(script, state, persist, *, pace, control, observer, console_log, retr
             return _result(script, state)
         step = script._steps[state.cursor]
         # Resolve and notify before creating uncertainty about an external call.
-        args = tuple(resolve(value, state.results) for value in step.args)
-        kwargs = {key: resolve(value, state.results) for key, value in step.kwargs.items()}
+        try:
+            args = tuple(resolve(value, state.results) for value in step.args)
+            kwargs = {key: resolve(value, state.results) for key, value in step.kwargs.items()}
+        except ResolutionError as error:
+            error.step_id = step.step_id
+            raise
         emit("starting", step.step_id)
         # Observers may also request STOP; honor it before the callable starts.
         if control.pause_requested:
@@ -251,7 +256,7 @@ def run(script: Script, *, pace="auto", control=None, observer=None,
     control = _options(pace, control, observer, console_log)
     if any(inspect.iscoroutinefunction(step.function) for step in script._steps):
         raise DefinitionError("Script contains asynchronous functions; use arun()")
-    with _session(script, checkpoint, restart, retry) as (state, persist):
+    with execution_scope(), _session(script, checkpoint, restart, retry) as (state, persist):
         return _pump_sync(_drive(script, state, persist, pace=pace, control=control,
                                  observer=observer, console_log=console_log, retry=retry))
 
@@ -278,7 +283,7 @@ async def arun(script: Script, *, pace="auto", control=None, observer=None,
                console_log=False, restart=False, retry=False, checkpoint=None) -> RunResult:
     """Await a sequential queue; synchronous functions execute on the calling thread."""
     control = _options(pace, control, observer, console_log)
-    with _session(script, checkpoint, restart, retry) as (state, persist):
+    with execution_scope(), _session(script, checkpoint, restart, retry) as (state, persist):
         return await _pump_async(_drive(script, state, persist, pace=pace, control=control,
                                        observer=observer, console_log=console_log, retry=retry))
 

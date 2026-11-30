@@ -69,5 +69,9 @@ def decode_json(payload: bytes, *, max_bytes: int = MAX_BYTES, max_depth: int = 
                            parse_constant=constant)
         # Also rejects floats that overflow to infinity, and unpaired surrogates.
         return copy_json(value, max_depth=max_depth, portable=portable)
+    except json.JSONDecodeError as error:
+        invalid = InvalidValueError("Invalid bounded JSON document")
+        invalid.lineno, invalid.colno = error.lineno, error.colno
+        raise invalid from None
     except (UnicodeError, ValueError, RecursionError):
         raise InvalidValueError("Invalid bounded JSON document") from None

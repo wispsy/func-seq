@@ -5,15 +5,19 @@ class ScriptError(Exception):
     """Base error for script definition and execution."""
 
 
-class DefinitionError(ScriptError, ValueError):
+class PipelineError(ScriptError, ValueError):
+    """An explicit composition definition or value is invalid."""
+
+
+class DefinitionError(PipelineError):
     """The queue cannot be executed as defined."""
 
 
-class InvalidValueError(ScriptError, ValueError):
+class InvalidValueError(PipelineError):
     """A value is not bounded, strict JSON data."""
 
 
-class ResolutionError(ScriptError, ValueError):
+class ResolutionError(PipelineError):
     """An earlier result does not contain the requested path."""
 
 
@@ -39,3 +43,12 @@ class StepFailedError(ScriptError):
     def __init__(self, step_id: str):
         self.step_id = step_id
         super().__init__(f"Step '{step_id}' did not complete; explicit recovery is required")
+
+
+class StepError(PipelineError):
+    """A selected operation or its mapped value failed."""
+
+    def __init__(self, step, message):
+        self.step_id = step.id
+        self.operation = step.operation
+        super().__init__(f"step {step.id!r} ({step.operation}): {message}")
