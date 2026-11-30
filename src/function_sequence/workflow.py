@@ -7,7 +7,7 @@ import tomllib
 from .pipeline import Pipeline
 from .expressions import Input, Ref
 from .pipeline import Step
-from .errors import PipelineError, InvalidValueError
+from .errors import PipelineError
 from .expressions import MAX_BYTES, MAX_DEPTH, copy_json
 from .values import decode_json as _decode_json
 

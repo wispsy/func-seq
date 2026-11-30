@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wispsy:function-sequence:operation:1",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+    },
+    "input": {
+      "allOf": [
+        {
+          "$ref": "urn:wispsy:function-sequence:contract:1"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "object"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "output": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:wispsy:function-sequence:contract:1"
+        }
+      ]
+    },
+    "async": {
+      "type": "boolean"
+    },
+    "annotations": {
+      "type": "object",
+      "properties": {
+        "read_only": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "destructive": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "idempotent": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "external": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "input",
+    "output",
+    "async"
+  ],
+  "additionalProperties": false
+}

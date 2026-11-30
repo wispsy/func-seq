@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from .control import Control, _current
 from ._budget import execution_scope
-from .definitions import Script, resolve
+from .definitions import Script, resolve, _is_async_callable
 from .errors import (
     BusyError, CheckpointError, DefinitionError, DefinitionMismatchError,
     RecoveryRequiredError, StepFailedError, ResolutionError,
@@ -254,7 +254,7 @@ def _session(script, checkpoint, restart, retry):
 def run(script: Script, *, pace="auto", control=None, observer=None,
         console_log=False, restart=False, retry=False, checkpoint=None) -> RunResult:
     control = _options(pace, control, observer, console_log)
-    if any(inspect.iscoroutinefunction(step.function) for step in script._steps):
+    if any(_is_async_callable(step.function) for step in script._steps):
         raise DefinitionError("Script contains asynchronous functions; use arun()")
     with execution_scope(), _session(script, checkpoint, restart, retry) as (state, persist):
         return _pump_sync(_drive(script, state, persist, pace=pace, control=control,
