@@ -186,6 +186,17 @@ class BoundPipeline:
     def finish(self, inputs, results):
         return Result(copy_json(results), resolve(self.definition._outputs, inputs, results))
 
+    def as_operation(self, name=None, *, input_schema, output_schema):
+        """Expose this bound composition through the ordinary operation contract."""
+        asynchronous = any(self.resolver.describe(step.operation).is_async for step in self.definition.steps)
+        def invoke(**arguments):
+            return self.run(arguments).outputs
+        async def ainvoke(**arguments):
+            return (await self.arun(arguments)).outputs
+        return Operation(name or self.definition.name, ainvoke if asynchronous else invoke,
+                         version=self.fingerprint, input_schema=input_schema,
+                         output_schema=output_schema, is_async=asynchronous)
+
     def compile(self, inputs, *, asynchronous=False):
         """Create a fresh Script; its public runners own pacing and recovery."""
         return compile_script(self, inputs, asynchronous=asynchronous)
