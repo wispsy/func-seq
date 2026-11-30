@@ -23,10 +23,10 @@ PACKAGE_FILES = {
 }
 SUPPORT_FILES = {
     "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
-    "docs/storage.md", "examples/__init__.py", "examples/greeting.py",
+    "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py",
     "docs/releasing.md",
     "scripts/check_distribution.py",
-    *{f"tests/test_{name}.py" for name in ("async", "cli", "definitions", "documentation", "runtime", "storage")},
+    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "runtime", "storage")},
 }
 
 
