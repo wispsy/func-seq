@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from func_seq import (
+from function_sequence import (
     BusyError, CheckpointStore, Control, DefinitionError, RecoveryRequiredError,
     Script, Status, StepFailedError, pause,
 )

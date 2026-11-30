@@ -1,24 +1,26 @@
 [project]
-name = "func-seq"
-version = "0.1.0"
-description = "Cooperative function sequences with explicit pauses and JSON progress"
+name = "function-sequence"
+version = "0.2.0"
+description = "Explicit computational composition, passive workflows and durable execution."
+license = "MIT"
+license-files = ["LICENSE.md"]
 readme = "README.md"
 authors = [
     { name = "ellainng", email = "299958882+ellainng@users.noreply.github.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/wispsy/func-seq"
-Issues = "https://github.com/wispsy/func-seq/issues"
+Repository = "https://github.com/wispsy/function-sequence"
+Issues = "https://github.com/wispsy/function-sequence/issues"
 
 [project.scripts]
-func-seq = "func_seq.cli:main"
+function-sequence = "function_sequence.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-source-include = ["docs/*.md", "examples/*.py", "tests/*.py", "scripts/*.py"]
+source-include = ["specification/**", "conformance/**", "docs/*.md", "examples/*.py", "tests/*.py", "scripts/*.py"]
