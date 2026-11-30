@@ -33,6 +33,13 @@ def check_schema(schema: Mapping[str, Any]) -> None:
             not isinstance(item, str) or item not in _TYPES for item in types
         ):
             raise DefinitionError("Schema type must be a supported JSON type or nonempty type list.")
+    for annotation in ("$schema", "title", "description"):
+        if annotation in schema and not isinstance(schema[annotation], str):
+            raise DefinitionError(f"Schema {annotation} must be a string.")
+    if "examples" in schema and not isinstance(schema["examples"], (list, tuple)):
+        raise DefinitionError("Schema examples must be an array.")
+    if "type" in schema and len(types) != len(set(types)):
+        raise DefinitionError("Schema type names must be unique.")
     if "enum" in schema and (not isinstance(schema["enum"], (list, tuple)) or not schema["enum"]):
         raise DefinitionError("Schema enum must be a nonempty array.")
     if "anyOf" in schema:

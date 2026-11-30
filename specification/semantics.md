@@ -10,7 +10,7 @@ Expressions are tagged literals, inputs, earlier-step references, objects or arr
 
 ## Operations and binding
 
-An operation has a stable name and explicit version, an object input contract, an optional output contract, an async flag and an invocation supplied by a resolver. Contracts use the documented JSON Schema subset: type, enum, anyOf, properties, required, additionalProperties and items, with passive descriptive annotations. Reject unsupported schema keywords. Native callables need not declare portable schemas; signature binding still applies.
+An operation has an opaque valid-Unicode name of 1–512 characters and an explicit version, an object input contract, an optional output contract, an async flag and an invocation supplied by a resolver. Contracts use the documented JSON Schema subset: type, enum, anyOf, properties, required, additionalProperties and items, with passive descriptive annotations. Reject unsupported schema keywords. Native callables need not declare portable schemas; signature binding still applies. Async functions and async callable instances are classified before synchronous execution begins.
 
 Resolution is explicit and snapshots selected names, contracts and implementations. Creating a workflow must not discover or activate providers. A binding version identifies behavior, resources, defaults and relevant configuration that a definition fingerprint cannot infer. Bindings must be recreated after changing registrations.
 

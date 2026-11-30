@@ -17,6 +17,10 @@ def _identifier(value: str) -> str:
     return value
 
 
+def _is_async_callable(function):
+    return inspect.iscoroutinefunction(function) or inspect.iscoroutinefunction(getattr(type(function), "__call__", None))
+
+
 @dataclass(frozen=True)
 class Ref:
     """A completed step's JSON result, optionally selected by key/index."""
