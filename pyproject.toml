@@ -23,4 +23,4 @@ requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-source-include = ["specification/**", "conformance/**", "docs/*.md", "examples/*.py", "tests/*.py", "scripts/*.py"]
+source-include = ["specification/**", "conformance/**", "docs/*.md", "examples/*.py", "examples/*.json", "examples/*.toml", "tests/*.py", "scripts/*.py"]
