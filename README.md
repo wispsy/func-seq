@@ -44,6 +44,8 @@ bytes, open files and native handles are rejected. Arguments and outputs are
 copied so one step cannot mutate saved prior results. Missing result paths fail
 before the dependent function runs.
 
+The [workflow guide](docs/workflows.md) covers immutable pipelines, passive JSON/TOML documents, explicit resolvers and optional command/terminal hosts. Hidden Moves supplies an optional selected-capability integration; the composition core remains independent.
+
 ## Pause and continue
 
 | `pace` | Behavior |

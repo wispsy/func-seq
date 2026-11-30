@@ -40,3 +40,19 @@ jobs:
       - run: python -m pip install uv==0.12.19
       - run: uv build --out-dir dist
       - run: python scripts/check_distribution.py dist
+
+  workflow-cli:
+    name: Workflow CLI / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install '.[terminal]'
+      - run: python -m unittest discover -s tests -p test_workflow_cli.py -v
+      - run: python -m unittest discover -s terminal_tests -v

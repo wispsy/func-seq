@@ -1,8 +1,47 @@
 version = 1
 revision = 5
 requires-python = ">=3.11"
+resolution-markers = [
+    "python_full_version >= '3.14'",
+    "python_full_version < '3.14'",
+]
+
+[[package]]
+name = "carets"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0d/45/8c89f5651bae8e9d870852c731ed22a7069b95deacf6f1186d473af25d37/carets-0.2.0.tar.gz", hash = "sha256:6b5c865fb61414308193688c27e4a582a05c453a55c51c804c7ec3b02ab09afb", size = 88242, upload-time = "2026-11-22T20:18:42.047Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/e1/584134c80fcf5065a0512707f298206aa3119054838c6cbe4292c45070dd/carets-0.2.0-py3-none-any.whl", hash = "sha256:6c09208e572d3edd902135479e3945e1f7881a26f82dc8b18afa8783e225900b", size = 52700, upload-time = "2026-11-22T20:18:40.709Z" },
+]
+
+[[package]]
+name = "expose-interface"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/59/eea6d779e745ec08aa66fe500b8a538653f42d01036aa1092dfebb01ab9f/expose_interface-0.1.0.tar.gz", hash = "sha256:76c74d5e0fbae7a1c715ec7aaf89403644a67c0bd8a861eb0fe2d38059ef5dda", size = 13361, upload-time = "2026-10-15T16:59:08.467Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/e9/935d1d85232a02cad3e7c37ec1597e3771fad25a1cd1bb49cc58f4522414/expose_interface-0.1.0-py3-none-any.whl", hash = "sha256:6ec6736b98e777ea63dcfe4fd99e87e2fade3e27fc659acace919bed8860d689", size = 16917, upload-time = "2026-10-15T16:59:07.209Z" },
+]
 
 [[package]]
 name = "function-sequence"
 version = "0.2.0"
 source = { editable = "." }
+
+[package.optional-dependencies]
+cli = [
+    { name = "expose-interface" },
+]
+terminal = [
+    { name = "carets", marker = "python_full_version >= '3.14'" },
+    { name = "expose-interface" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "carets", marker = "python_full_version >= '3.14' and extra == 'terminal'", specifier = ">=0.2.0,<0.3.0" },
+    { name = "expose-interface", marker = "extra == 'cli'", specifier = ">=0.1.0,<0.2.0" },
+    { name = "expose-interface", marker = "extra == 'terminal'", specifier = ">=0.1.0,<0.2.0" },
+]
+provides-extras = ["cli", "terminal"]

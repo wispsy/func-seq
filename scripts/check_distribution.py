@@ -19,14 +19,14 @@ import zipfile
 
 PACKAGE_FILES = {
     "__init__.py", "__main__.py", "cli.py", "control.py", "definitions.py",
-    "errors.py", "expressions.py", "operations.py", "pipeline.py", "workflow.py", "_validation.py", "_budget.py", "py.typed", "runtime.py", "storage.py", "values.py",
+    "errors.py", "expressions.py", "operations.py", "pipeline.py", "workflow.py", "application.py", "workflow_cli.py", "terminal.py", "_validation.py", "_budget.py", "py.typed", "runtime.py", "storage.py", "values.py",
 }
 SUPPORT_FILES = {
     "LICENSE.md", "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
-    "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py", "examples/text.json", "examples/text.toml",
-    "docs/releasing.md",
+    "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py", "examples/text.json", "examples/text.toml", "examples/text_operations.py",
+    "docs/releasing.md", "docs/workflows.md", "docs/terminal.md", "terminal_tests/test_terminal.py",
     "scripts/check_distribution.py", "tests/lifecycle_worker.py",
-    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "expressions", "operations", "pipeline", "pipeline_execution", "pipeline_recovery", "workflow", "runtime", "storage")},
+    *{f"tests/test_{name}.py" for name in ("async", "cli", "composites", "conformance", "definitions", "documentation", "execution_limits", "expressions", "operations", "pipeline", "pipeline_execution", "pipeline_recovery", "workflow", "workflow_cli", "application", "runtime", "storage")},
 }
 
 
@@ -58,7 +58,7 @@ def check(directory, tag=None):
         require(info == f"function_sequence-{metadata['Version']}.dist-info", "Wheel identity mismatch")
         if tag is not None:
             require(tag == f"v{metadata['Version']}", "Release tag must match the distribution version")
-        require(not metadata.get_all("Requires-Dist"), "Runtime dependencies must remain empty")
+        require(all("extra ==" in item for item in metadata.get_all("Requires-Dist", [])), "Base runtime dependencies must remain empty")
         allowed = {f"function_sequence/{name}" for name in PACKAGE_FILES} | {
             f"{info}/{name}" for name in ("METADATA", "WHEEL", "RECORD", "entry_points.txt", "licenses/LICENSE.md")}
         require(set(names) == allowed, "Wheel file allowlist mismatch")
@@ -85,7 +85,7 @@ def check(directory, tag=None):
         for name, payload in package.items():
             require(contents[f"src/function_sequence/{name}"] == payload, "Wheel/source implementation mismatch")
         source_metadata = BytesParser().parsebytes(contents["PKG-INFO"])
-        require(source_metadata["Version"] == metadata["Version"] and not source_metadata.get_all("Requires-Dist"), "Sdist metadata mismatch")
+        require(source_metadata["Version"] == metadata["Version"] and all("extra ==" in item for item in source_metadata.get_all("Requires-Dist", [])), "Sdist metadata mismatch")
         project = tomllib.loads(contents["pyproject.toml"].decode())["project"]
         require(project["name"] == "function-sequence" and project["version"] == metadata["Version"], "Source project identity mismatch")
     environment = os.environ.copy()
@@ -102,7 +102,7 @@ def check(directory, tag=None):
         working = root / "working"
         working.mkdir()
         run([python, "-m", "pip", "install", "--no-deps", "--no-index", wheel], cwd=working, environment=environment)
-        smoke = 'import importlib.util; assert importlib.util.find_spec("func_seq") is None; from importlib.metadata import requires; from function_sequence import Script; assert not requires("function-sequence"); assert Script("smoke").run().status == "completed"'
+        smoke = 'import importlib.util; assert importlib.util.find_spec("func_seq") is None; from importlib.metadata import requires; from function_sequence import Script; assert all("extra ==" in item for item in (requires("function-sequence") or [])); assert Script("smoke").run().status == "completed"'
         run([python, "-I", "-c", smoke], cwd=working, environment=environment)
         run([console, "--help"], cwd=working, environment=environment)
         run([python, "-I", "-m", "function_sequence", "--help"], cwd=working, environment=environment)
