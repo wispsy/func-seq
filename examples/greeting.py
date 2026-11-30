@@ -1,10 +1,10 @@
-"""Run with: func-seq run examples.greeting:script --checkpoint greeting.progress.json"""
+"""Run with: function-sequence run examples.greeting:script --checkpoint greeting.progress.json"""
 
-from func_seq import Script
+from function_sequence import Script
 
 
 def collect():
-    return {"message": "Hello from func_seq!"}
+    return {"message": "Hello from function_sequence!"}
 
 
 def display(message):

@@ -31,6 +31,7 @@ class Ref:
         if any(type(part) not in (str, int) or (type(part) is int and part < 0)
                for part in self.path):
             raise DefinitionError("Reference paths use string keys or nonnegative indexes")
+        encode_json(list(self.path))
 
     def __getitem__(self, key: str | int) -> "Ref":
         return Ref(self.step_id, (*self.path, key))

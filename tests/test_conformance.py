@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 import unittest
 
-from func_seq import InvalidValueError
-from func_seq.values import decode_json, encode_json
+from function_sequence import InvalidValueError
+from function_sequence.values import decode_json, encode_json
 
 
 class ConformanceTests(unittest.TestCase):

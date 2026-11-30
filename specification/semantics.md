@@ -34,4 +34,4 @@ Workflow schema 2 uses operation identities; schema 1 capability documents are e
 
 ## Migration
 
-The canonical distribution and command are function-sequence; Python imports use function_sequence. No func_seq, moveset or scriptty namespace or compatibility distribution is shipped. The existing implementations, tests, examples and attribution move to their owning foundation or capability integration. Hypnosis adopts the canonical packages; other consumer adoption and native JavaScript execution remain deferred.
+The canonical distribution and command are function-sequence; Python imports use function_sequence. No func_seq, moveset or scriptty namespace or compatibility distribution is shipped. Existing implementations, tests, examples and attribution move to their owning foundation or capability integration. Hypnosis adopts the canonical packages; other consumer adoption and native JavaScript execution remain deferred.

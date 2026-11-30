@@ -3,7 +3,7 @@ from io import StringIO
 from threading import Event as ThreadEvent, Thread
 import unittest
 
-from func_seq import (
+from function_sequence import (
     BusyError, Control, DefinitionError, RecoveryRequiredError, ResolutionError,
     Script, Status, StepFailedError, pause,
 )
@@ -187,7 +187,7 @@ class RuntimeTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
-        from func_seq import CheckpointStore
+        from function_sequence import CheckpointStore
 
         original = CheckpointStore.save
         for asynchronous in (False, True):

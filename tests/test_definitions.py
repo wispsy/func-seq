@@ -1,8 +1,8 @@
 import unittest
 
-from func_seq import DefinitionError, InvalidValueError, Ref, Script
-from func_seq.definitions import resolve
-from func_seq.values import MAX_BYTES, decode_json, encode_json
+from function_sequence import DefinitionError, InvalidValueError, Ref, Script
+from function_sequence.definitions import resolve
+from function_sequence.values import MAX_BYTES, decode_json, encode_json
 
 
 def identity(value):
