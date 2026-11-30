@@ -9,6 +9,7 @@ from types import MappingProxyType, UnionType
 from typing import Any, Literal, Protocol, Union, get_args, get_origin, get_type_hints, runtime_checkable
 
 from ._validation import check_schema, validate_value
+from ._budget import consume_operation, execution_scope
 from .definitions import _identifier
 from .errors import DefinitionError
 from .expressions import canonical, copy_json
@@ -129,7 +130,9 @@ class Operation:
         return value
 
     def invoke(self, arguments):
-        return self._function(**self.validate(arguments))
+        values = self.validate(arguments)
+        consume_operation()
+        return self._function(**values)
 
     def serialize_result(self, result):
         if self._serializer is not None:
@@ -137,10 +140,11 @@ class Operation:
         return validate_json_value(self.output_schema, result, "$result")
 
     async def ainvoke(self, arguments):
-        result = self.invoke(arguments)
-        if inspect.isawaitable(result):
-            result = await result
-        return self.serialize_result(result)
+        with execution_scope():
+            result = self.invoke(arguments)
+            if inspect.isawaitable(result):
+                result = await result
+            return self.serialize_result(result)
 
 
 @runtime_checkable
