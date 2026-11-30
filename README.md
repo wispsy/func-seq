@@ -1,4 +1,4 @@
-# func_seq
+# func-seq
 
 Run ordered Python functions, pass JSON results forward, pause at function
 boundaries, and resume from saved progress. Python 3.14+; no runtime dependencies.
@@ -179,5 +179,5 @@ isolated installed CLI. Tests use synthetic functions and temporary files. There
 are no real desktop actions. See the [release process](docs/releasing.md) for
 version tags and PyPI publication. License selection, desktop listeners and
 recording formats retain separate decisions in the
-[roadmap](https://github.com/wispsy/func_seq/issues/1) and
+[roadmap](https://github.com/wispsy/func-seq/issues/1) and
 [Project](https://github.com/orgs/wispsy/projects/12).
