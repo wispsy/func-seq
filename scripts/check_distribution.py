@@ -25,8 +25,8 @@ SUPPORT_FILES = {
     "LICENSE.md", "README.md", "pyproject.toml", "pyproject.toml.orig", "PKG-INFO",
     "specification/semantics.md", "conformance/values.json", "docs/storage.md", "examples/__init__.py", "examples/greeting.py",
     "docs/releasing.md",
-    "scripts/check_distribution.py",
-    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "expressions", "operations", "pipeline", "pipeline_execution", "runtime", "storage")},
+    "scripts/check_distribution.py", "tests/lifecycle_worker.py",
+    *{f"tests/test_{name}.py" for name in ("async", "cli", "conformance", "definitions", "documentation", "expressions", "operations", "pipeline", "pipeline_execution", "pipeline_recovery", "runtime", "storage")},
 }
 
 
