@@ -182,4 +182,4 @@ are no real desktop actions. See the [release process](docs/releasing.md) for
 version tags and PyPI publication. License selection, desktop listeners and
 recording formats retain separate decisions in the
 [roadmap](https://github.com/wispsy/function-sequence/issues/1) and
-[Project](https://github.com/orgs/wispsy/projects/12).
+[Project](https://github.com/orgs/wispsy/projects/9).
