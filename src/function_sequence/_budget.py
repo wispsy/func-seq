@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from threading import Lock
 
-from .errors import DefinitionError
+from .errors import DefinitionError, ExecutionLimitError
 
 
 @dataclass
@@ -19,7 +19,7 @@ class _Budget:
     def consume(self):
         with self.lock:
             if self.used_steps >= self.maximum:
-                raise DefinitionError("Composition operation budget exhausted")
+                raise ExecutionLimitError("Composition operation budget exhausted")
             if self.parent is not None:
                 self.parent.consume()
             self.used_steps += 1
@@ -52,7 +52,7 @@ def execution_scope(*, max_steps=None, max_depth=None):
                              min(max_depth or inherited.max_depth, inherited.max_depth),
                              parent=inherited)
     if depth >= budget.max_depth:
-        raise DefinitionError("Composition nesting limit exceeded")
+        raise ExecutionLimitError("Composition nesting limit exceeded")
     token = _current.set((budget, depth + 1))
     try:
         yield budget

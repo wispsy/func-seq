@@ -13,6 +13,10 @@ class DefinitionError(PipelineError):
     """The queue cannot be executed as defined."""
 
 
+class ExecutionLimitError(DefinitionError):
+    """A configured composition operation or nesting budget is exhausted."""
+
+
 class InvalidValueError(PipelineError):
     """A value is not bounded, strict JSON data."""
 

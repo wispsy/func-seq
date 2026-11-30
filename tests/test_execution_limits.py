@@ -1,5 +1,5 @@
 import unittest
-from function_sequence import DefinitionError, Operation, execution_scope
+from function_sequence import DefinitionError, ExecutionLimitError, Operation, execution_scope
 
 
 class ExecutionLimitTests(unittest.TestCase):
@@ -9,7 +9,7 @@ class ExecutionLimitTests(unittest.TestCase):
         with execution_scope(max_steps=4) as outer:
             with execution_scope(max_steps=1) as inner:
                 operation.invoke({'value':'first'})
-                with self.assertRaises(DefinitionError): operation.invoke({'value':'blocked'})
+                with self.assertRaises(ExecutionLimitError): operation.invoke({'value':'blocked'})
                 self.assertEqual(inner.used_steps,1)
             operation.invoke({'value':'second'})
             self.assertEqual(outer.used_steps,2)
@@ -17,7 +17,7 @@ class ExecutionLimitTests(unittest.TestCase):
         with execution_scope(max_steps=1) as outer:
             with execution_scope(max_steps=8) as inner:
                 operation.invoke({'value':'third'})
-                with self.assertRaises(DefinitionError): operation.invoke({'value':'blocked'})
+                with self.assertRaises(ExecutionLimitError): operation.invoke({'value':'blocked'})
                 self.assertEqual((inner.used_steps,outer.used_steps),(1,1))
         self.assertEqual(effects,['first','second','third'])
 
